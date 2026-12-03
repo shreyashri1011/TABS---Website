@@ -12,8 +12,4 @@ npm install
 npm run dev
 ```
 
-## Deploy on GitHub Pages
-1. Push this folder's contents to a GitHub repository (branch `main`).
-2. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Every push to `main` builds and publishes the site automatically.
-   It will be live at `https://<username>.github.io/<repo>/`.
+Check it out on https://shreyashri1011.github.io/TABS---Website/
