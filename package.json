@@ -1,0 +1,21 @@
+{
+  "name": "tabs-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TABS — a PDF reader with tabs, highlights, stickers and notes, as a web app",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.2.108",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.5",
+    "vite": "^8.2.0"
+  }
+}

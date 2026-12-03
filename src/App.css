@@ -1,0 +1,1622 @@
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap');
+
+@font-face {
+  font-family: 'Radcliffe Display';
+  src: url('./assets/fonts/RadcliffeDisplay-Book.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* The font file is a trial/demo copy — every digit (0-9) is replaced with
+     a "buy the full version" watermark glyph baked right into the font
+     (letters are unaffected). Telling the browser this font only covers
+     letters/space/basic punctuation makes it skip Radcliffe Display for
+     digits and fall through to Caveat instead, automatically. If a fully
+     licensed copy of the font ever replaces this file, delete this
+     unicode-range line to use Radcliffe Display for digits too. */
+  unicode-range: U+0041-005A, U+0061-007A, U+0020, U+002C, U+002E, U+0021, U+003F, U+0027, U+0022, U+002D;
+}
+
+:root {
+  --color-desk: #E5C697;
+  --color-toolbar: #C3BCD4;
+  --color-toolbar-border: #A499BE;
+  --color-folder: #8FC3E0;
+  --color-paper: #F9F9EF;
+  --color-paper-border: #E3DFCE;
+  --overlay-reading: rgba(244, 208, 138, 0.22);
+
+  --font-main: 'Courier Prime', monospace;
+  /* Radcliffe Display's digit glyphs are watermarked (see the @font-face
+     unicode-range above) and fall back to the next font in this stack.
+     Caveat (a cursive script) used to be that fallback, which looked like
+     two different people wrote "123" and "chap" — jarringly different
+     styles. Courier Prime is upright and typewriter-ish like Radcliffe
+     Display itself, and it's already the digit font everywhere else in the
+     app (the page counter, etc.), so numbers on tabs now at least match
+     the rest of the app's numbers even though they can't match the letters. */
+  --font-handwriting: 'Radcliffe Display', 'Courier Prime', 'Caveat', cursive;
+
+  --shadow-desk: 0 12px 36px rgba(0, 0, 0, 0.16);
+  --shadow-popover: 0 12px 32px rgba(45, 30, 75, 0.22);
+
+  /* Approximate re-tints for folder colors we don't have separate artwork
+     for — applied to the blue open-folder art via CSS filter. Shared as
+     variables so the reader view and the homepage Recents cards always
+     agree on what each color looks like. */
+  --tint-cream: hue-rotate(-170deg) saturate(0.25) brightness(1.18);
+  --tint-orange: hue-rotate(168deg) saturate(1.3) brightness(1.11);
+  --tint-maroon: hue-rotate(138deg) saturate(0.85) brightness(0.85);
+  --tint-green: hue-rotate(-120deg) saturate(0.6) brightness(1.0);
+  --tint-yellow: hue-rotate(-150deg) saturate(0.95) brightness(1.04);
+  --tint-pink: hue-rotate(140deg) saturate(0.85) brightness(1.05);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+}
+
+body, input, button, select, textarea {
+  font-family: var(--font-main);
+  color: #1A1524;
+}
+
+body {
+  background-color: var(--color-desk);
+  user-select: none;
+  overflow: hidden;
+}
+
+img {
+  display: block;
+}
+
+.tabs-home-container {
+  /* height:100% (capped, matching html/body/#root below) rather than
+     min-height:100vh — min-height let this grow taller than the window
+     when the library had a lot of items, and since body has overflow:hidden
+     (by design, so the app doesn't get page-level browser scroll), anything
+     past the fold was just clipped with nothing able to scroll it into
+     view. Capping the height is what makes the overflow-y:auto below
+     actually do something. */
+  height: 100%;
+  position: relative;
+  /* The grid pattern lives directly on this element's own background now,
+     not on a separate absolutely-positioned overlay div — that overlay
+     only ever covered this container's own visible height, not its full
+     scrollable content, so it simply ran out partway down the page and
+     left a flat stretch of --color-desk below it (the hard seam above
+     Library). A background-image on the scrollable element itself tiles
+     across the whole scrollable area correctly. */
+  background-color: var(--color-desk);
+  background-image: url('./assets/homepage/checked_bg_tile.png');
+  background-size: 252px 252px;
+  background-repeat: repeat;
+  padding: 34px 4.5vw;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.tabs-home-content {
+  position: relative;
+  z-index: 2;
+}
+
+.tabs-home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.tabs-title-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.tabs-logo-text {
+  font-family: var(--font-main);
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: #1A1524;
+}
+
+.btn-open-new {
+  font-family: var(--font-main);
+  background: var(--color-paper);
+  border: 2px solid #1A1524;
+  border-radius: 30px;
+  padding: 14px 44px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1A1524;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-open-new:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  background: #FFFFFF;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.section-icon {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+}
+
+.recents-container {
+  margin-bottom: 52px;
+}
+
+.recents-row {
+  display: flex;
+  gap: 54px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: flex-end;
+  margin-left: 2.5vw;
+}
+
+.recent-folder-card {
+  width: 280px;
+  height: 340px;
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.14));
+  border-radius: 4px;
+  flex: 0 0 auto;
+  animation: cardFadeUp 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.recent-folder-card--no-folder {
+  background: var(--color-paper) !important;
+  border: 2px solid #1A1524;
+  border-radius: 10px;
+  padding: 16px;
+  align-items: center;
+}
+
+.recent-folder-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.recent-folder-card:hover {
+  transform: translateY(-8px) scale(1.05) !important;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.22));
+}
+
+.recent-folder-title {
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  word-break: break-word;
+  line-height: 1.4;
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  width: 74%;
+  z-index: 1;
+  color: #1A1524;
+  text-shadow: 0 1px 1px rgba(255,255,255,0.4);
+}
+
+.recent-folder-card--no-folder .recent-folder-title {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: 100%;
+}
+
+/* Small "save to Library" button on a Recents card — only appears on hover,
+   so the folders stay clean. Clicking it doesn't open the file. */
+.recent-lib-btn {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 6px 14px;
+  border: 2px solid #1A1524;
+  border-radius: 999px;
+  background: var(--color-paper);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease, background-color 0.15s ease;
+}
+
+.recent-folder-card:hover .recent-lib-btn { opacity: 1; }
+.recent-lib-btn:hover { background: #fff7e0; }
+.recent-lib-btn--on { background: #DDEBC8; }
+
+@keyframes cardFadeUp {
+  from { opacity: 0; margin-top: 18px; }
+  to { opacity: 1; margin-top: 0; }
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 48px 48px;
+  margin-left: 1vw;
+}
+
+.library-doc-card {
+  width: 100%;
+  max-width: 220px;
+  height: 280px;
+  background-color: #1A1524;
+  border: 3px solid #1A1524;
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+  justify-self: start;
+  animation: cardFadeUp 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.library-doc-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(225deg, transparent 50%, #FFFFFF 50%);
+  box-shadow: -2px 2px 5px rgba(0, 0, 0, 0.2);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.library-doc-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.library-doc-cover {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  z-index: 1;
+}
+
+.library-doc-overlay {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+}
+
+/* When there's a real cover to show, let it be seen cleanly — the title
+   and management buttons fade in on hover instead of always sitting on
+   top of the artwork. Cards with no cover yet keep everything visible so
+   the card isn't just a blank rectangle. */
+.library-doc-card--has-cover .library-doc-overlay > * {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.library-doc-card--has-cover:hover .library-doc-overlay > * {
+  opacity: 1;
+}
+
+.library-doc-card--has-cover .library-doc-overlay {
+  background: linear-gradient(to bottom, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.5) 100%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.library-doc-card--has-cover:hover .library-doc-overlay {
+  opacity: 1;
+}
+
+.card-action-btn {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.card-cover-btn {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.library-doc-title {
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 8px 10px;
+  border-radius: 4px;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.library-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 16px;
+  border: 2px dashed #C8C2B0;
+}
+
+.library-empty-state h3 {
+  font-size: 18px;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+.library-empty-state p {
+  font-size: 14px;
+  color: #777;
+  margin-bottom: 16px;
+}
+
+.scrapbook-decor {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  transform: rotate(var(--rot, 0deg));
+}
+
+/* Very slow, barely-there idle motion — not "an animation" so much as "a
+   desk with a draft in the room". Each element has its own animation-delay
+   (set inline) so they don't all move in unison. */
+.scrapbook-decor--sway {
+  animation: decorSway 6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.scrapbook-decor--breathe {
+  animation: decorBreathe 5s ease-in-out infinite;
+}
+
+@keyframes decorSway {
+  0%, 100% { transform: rotate(var(--rot, 0deg)); }
+  50% { transform: rotate(calc(var(--rot, 0deg) + 2deg)); }
+}
+
+@keyframes decorBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.tabs-toolbar-wrapper {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+}
+
+.tabs-toolbar-wrapper.hidden {
+  transform: translate(-50%, -140px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabs-toolbar-pill {
+  background-color: var(--color-toolbar);
+  border: 2px solid var(--color-toolbar-border);
+  border-radius: 42px;
+  padding: 10px 26px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 8px 28px rgba(45, 30, 75, 0.22);
+}
+
+.toolbar-btn {
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 6px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  min-width: 44px;
+  min-height: 48px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0);
+}
+
+.toolbar-btn:hover {
+  background-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px rgba(45, 30, 75, 0.12);
+}
+
+.toolbar-btn:active {
+  /* The shrinking shadow (not just the scale) is what sells "pressed into
+     the desk" rather than just "resized". */
+  transform: translateY(1px) scale(0.92);
+  box-shadow: 0 1px 1px rgba(45, 30, 75, 0.1);
+  transition: transform 0.08s ease;
+}
+
+.toolbar-btn.active {
+  background-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.toolbar-btn > img {
+  pointer-events: none;
+  user-select: none;
+  object-fit: contain;
+  display: block;
+}
+
+.toolbar-icon-folder {
+  width: 34px;
+  height: 32px;
+}
+
+.toolbar-icon-folder-settings {
+  width: 44px;
+  height: 36px;
+}
+
+.toolbar-icon-tab {
+  width: 30px;
+  height: 38px;
+}
+
+.toolbar-icon-paperclip {
+  width: 32px;
+  height: 32px;
+}
+
+.toolbar-icon-bookmark {
+  width: 32px;
+  height: 42px;
+}
+
+.toolbar-icon-sticker {
+  width: 38px;
+  height: 38px;
+}
+
+.toolbar-icon-highlighter {
+  width: 32px;
+  height: 48px;
+}
+
+.toolbar-icon-toggle {
+  width: 86px;
+  height: 32px;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 36px;
+  background-color: rgba(0, 0, 0, 0.22);
+  margin: 0 6px;
+}
+
+.popover-card {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-paper);
+  border: 2px solid #A499BE;
+  border-radius: 16px;
+  padding: 16px 22px;
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 120;
+  animation: popoverFadeIn 0.2s ease-out;
+}
+
+.popover-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #4A4058;
+  letter-spacing: 0.2px;
+  line-height: 1.35;
+}
+
+@keyframes popoverFadeIn {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.tab-swatch {
+  width: 32px;
+  height: 52px;
+  border: 1px solid rgba(35, 25, 45, 0.28);
+  box-shadow: inset 0 13px rgba(70, 60, 85, 0.26), 1px 2px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.tab-popover { width: auto; max-width: 420px; }
+
+.folder-popover { flex-direction: column; align-items: stretch; gap: 10px; max-width: 320px; }
+
+.paperclip-popover { flex-direction: column; align-items: stretch; gap: 10px; max-width: 320px; }
+
+.highlighter-popover { flex-direction: column; align-items: stretch; gap: 10px; max-width: 340px; }
+
+/* Sliding color carousel — used by the folder, tab and paperclip pickers so
+   every color asset provided is reachable, not just however many fit in a
+   static row. Matches the ‹ › arrow carousel from the Canva mockup. */
+.color-carousel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.color-carousel-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  padding: 4px 2px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.color-carousel-track::-webkit-scrollbar { display: none; }
+
+.color-carousel-arrow {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(35, 25, 45, 0.25);
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4A3F5C;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.color-carousel-arrow:hover { background-color: rgba(255, 255, 255, 0.95); transform: scale(1.08); }
+.color-carousel-arrow:active { transform: scale(0.92); }
+
+.color-carousel-swatch {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.color-carousel-swatch img {
+  display: block;
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.color-carousel-swatch:hover { transform: translateY(-3px); background-color: rgba(255, 255, 255, 0.8); }
+
+.color-carousel-swatch.selected {
+  border-color: #5C4B8A;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.folder-toggle-btn { align-self: stretch; text-align: center; }
+
+.highlighter-choice-img {
+  border: 0;
+  padding: 5px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.highlighter-choice-img:hover {
+  background-color: rgba(255, 255, 255, 0.85);
+  transform: translateY(-3px);
+}
+
+.highlighter-choice-img img {
+  display: block;
+  height: 64px;
+  width: auto;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.tab-swatch-img-btn {
+  border: 0;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.tab-swatch-img-btn:hover {
+  background-color: rgba(255, 255, 255, 0.85);
+  transform: translateY(-4px);
+}
+
+.tab-swatch-img-btn img {
+  display: block;
+  height: 72px;
+  width: auto;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.sticker-choice {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 8px;
+  transition: background-color 0.12s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sticker-choice:hover {
+  background-color: rgba(164, 153, 190, 0.22);
+}
+
+.sticker-sprite {
+  display: inline-block;
+  background-image: url('./assets/stickers.png');
+  background-repeat: no-repeat;
+  background-size: calc(var(--sticker-size) * 3) calc(var(--sticker-size) * 3.14);
+  vertical-align: middle;
+}
+
+.sticker-0 { background-position: 0 0; }
+.sticker-1 { background-position: calc(var(--sticker-size) * -1) 0; }
+.sticker-2 { background-position: calc(var(--sticker-size) * -2) 0; }
+.sticker-3 { background-position: 0 calc(var(--sticker-size) * -1.05); }
+.sticker-4 { background-position: calc(var(--sticker-size) * -1) calc(var(--sticker-size) * -1.05); }
+.sticker-5 { background-position: calc(var(--sticker-size) * -2) calc(var(--sticker-size) * -1.05); }
+
+.paperclip-choice {
+  border: 1px solid transparent;
+  padding: 4px;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: border-color 0.12s, background-color 0.12s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.paperclip-choice:hover { border-color: #1a1524; background-color: rgba(164, 153, 190, 0.14); }
+.paperclip-choice img { display: block; width: 42px; height: 42px; object-fit: contain; }
+
+.bookmark-popover { max-width: 500px; flex-wrap: wrap; }
+.bookmark-popover-header { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+.bookmark-popover-grid { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.bookmark-goto-btn { font-size: 12px; background: #E3F2FD; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+.sticker-popover { max-width: 480px; flex-direction: column; align-items: stretch; gap: 10px; }
+.sticker-popover-grid { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.popover-label--secondary { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+.upload-chip-btn {
+  font-size: 20px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid #a499be;
+  background: #fffdf6;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background-color 0.12s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.upload-chip-btn:hover { background-color: #f5efe0; }
+.remove-chip-btn { font-size: 13px; color: #D32F2F; background: transparent; border: none; cursor: pointer; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+.remove-chip-btn:hover { background-color: rgba(211,47,47,0.08); }
+.quick-recent { border: 1px solid #a499be; border-radius: 8px; padding: 8px 12px; background: #fffdf6; cursor: pointer; font-size: 12px; text-align: left; font-weight: 700; }
+.quick-recent:hover { background-color: #fff7e0; }
+
+.reader-container {
+  height: 100vh;
+  width: 100vw;
+  background-color: var(--color-desk);
+  background-image: url('./assets/homepage/checked_bg.png');
+  background-position: center;
+  background-size: cover;
+  padding: 84px 36px 28px;
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+
+.reader-layout-row {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  /* Equal 1fr tracks on either side keep the folder itself centered in the
+     window, with the page-counter column just riding along on the right —
+     a plain flex row here made the folder look shoved left, since only the
+     right side reserved space for the counter. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Without this, the single row is "auto" height (sized to content), which
+     means a child's height:100% has no definite size to resolve against and
+     silently behaves like height:auto instead — the exact bug that kept
+     breaking reading-mode's height:100% no matter how many times it was set. */
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  min-height: 0;
+}
+
+.reader-folder-frame { grid-column: 2; }
+
+.page-counter-widget-outside {
+  grid-column: 3;
+  justify-self: start;
+  margin-left: 30px;
+}
+
+/*
+  The frame is sized so the whole folder artwork fits on screen.
+  - The artwork PNG is trimmed (open_folder_trimmed.png, 1246 x 784), so the frame's
+    shape now matches the visible folder exactly (no invisible white margins).
+  - Width = whichever is smaller: what fits across the window (minus the page-counter
+    column + gap), or what fits by height. aspect-ratio then works out the height.
+*/
+.reader-folder-frame {
+  --folder-ratio: 1246 / 784;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  aspect-ratio: var(--folder-ratio);
+  width: min(
+    calc(100vw - 72px - 160px - 80px),
+    calc((100vh - 112px) * 1246 / 784)
+  );
+  height: auto;
+  transition: width 0.2s ease, height 0.3s ease;
+  text-align: center;
+}
+
+.reader-folder-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--folder-artwork);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  opacity: 1;
+}
+
+/* Approximate re-tints of the single blue folder artwork we have. These are
+   applied via CSS filter, not new image assets, so a colored open-folder
+   mockup can swap in later for a pixel-exact match. */
+.reader-folder-frame.folder-color-cream::before { filter: var(--tint-cream); }
+.reader-folder-frame.folder-color-orange::before { filter: var(--tint-orange); }
+.reader-folder-frame.folder-color-maroon::before { filter: var(--tint-maroon); }
+.reader-folder-frame.folder-color-green::before { filter: var(--tint-green); }
+.reader-folder-frame.folder-color-yellow::before { filter: var(--tint-yellow); }
+.reader-folder-frame.folder-color-pink::before { filter: var(--tint-pink); }
+
+/* Same tints, reusable on any plain <img> (used by the homepage Recents
+   cards so a document's chosen folder color matches there too). */
+.tint-cream { filter: var(--tint-cream); }
+.tint-orange { filter: var(--tint-orange); }
+.tint-maroon { filter: var(--tint-maroon); }
+.tint-green { filter: var(--tint-green); }
+.tint-yellow { filter: var(--tint-yellow); }
+.tint-pink { filter: var(--tint-pink); }
+
+.reader-folder-frame > * { position: relative; z-index: 1; }
+
+.reader-folder-frame--reading {
+  height: 100%;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: auto;
+}
+
+.reader-folder-frame--reading::before {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+/* "Remove Folder" for this document: same idea as reading mode (no folder
+   chrome), but the page gets to be a plain, undecorated portrait page sized
+   to the window, rather than boxed into the folder's landscape shape. */
+.reader-folder-frame--no-folder {
+  aspect-ratio: auto;
+  width: auto;
+  height: calc(100vh - 112px);
+  max-width: calc(100vw - 72px - 160px - 80px);
+}
+
+.reader-folder-frame--no-folder::before {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.folder-inner-content {
+  position: relative;
+  width: 94%;
+  height: 90%;
+  max-width: 94%;
+  max-height: 90%;
+  display: flex;
+  /* flex-start + margin:auto on the page (below), not center/center here —
+     centering directly on this container clips whichever side overflows
+     once the page is zoomed past the frame, making that part of the page
+     permanently unreachable. This combination still centers a page that
+     fits, but lets you scroll to every part of one that doesn't. */
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
+  z-index: 1;
+  transition: width 0.3s ease, height 0.3s ease;
+}
+
+.reader-folder-frame--reading .folder-inner-content,
+.reader-folder-frame--no-folder .folder-inner-content {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.pdf-paper-stack {
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-paper-border);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.18);
+  position: relative;
+  margin: auto; /* centers when it fits; scrolls into view when it doesn't */
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.pdf-content-hidden { opacity: 0; }
+.pdf-content-visible { animation: pageFadeIn 0.28s ease-out both; }
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pdf-page-surface {
+  position: relative;
+  line-height: 0;
+  flex: 0 0 auto;
+}
+
+.pdf-page-surface canvas {
+  display: block;
+}
+
+.pdf-page-surface--spread {
+  border-left: 1px solid var(--color-paper-border);
+}
+
+.pdf-paperclip {
+  position: absolute;
+  top: -56px;
+  left: 28px;
+  transform: rotate(-8deg);
+  width: 112px;
+  pointer-events: none;
+  z-index: 20;
+  filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.18));
+}
+
+.pdf-bookmark-tag {
+  position: absolute;
+  top: -24px;
+  right: 40px;
+  z-index: 20;
+  cursor: pointer;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+}
+
+.reading-warm-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: var(--overlay-reading);
+  pointer-events: none;
+}
+
+.pdf-highlight-rect {
+  position: absolute;
+  opacity: 0.5;
+  cursor: pointer;
+  transform-origin: left center;
+  animation: highlightPaint 180ms ease-out both;
+}
+
+@keyframes highlightPaint {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 0.5; }
+}
+
+.pdf-sticker {
+  position: absolute;
+  cursor: pointer;
+  z-index: 15;
+  transform: translate(-50%, -50%);
+  animation: stickerArrive 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes stickerArrive {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.pdf-sticker img {
+  max-width: none !important;
+}
+
+.page-counter-widget-outside {
+  position: static;          /* sits beside the folder in the flex row, never on top of it */
+  flex: 0 0 130px;
+  align-self: flex-end;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.page-counter-box-outside {
+  background: #FFF9EE;
+  border: 2px dashed #7A7285;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2D2738;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  min-width: 92px;
+  line-height: 1.3;
+}
+
+.page-counter-box-outside .num {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1A1524;
+  margin-top: 3px;
+  line-height: 1.1;
+}
+
+.pdf-placed-tab {
+  position: absolute;
+  border-radius: 0 10px 10px 0;
+  box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: right 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease,
+              padding 0.25s ease, transform 0.15s ease;
+  /* Arrives with the same spring curve as the folder-open animation, so
+     placing a tab feels like part of the same designed motion language as
+     everything else, not a separate effect. No forwards/both fill mode —
+     once it plays once, it lets go completely and the hover rule below
+     works normally again. */
+  animation: tabArrive 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tabArrive {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pdf-placed-tab--active {
+  right: -92px;
+  padding: 10px 20px 10px 12px;
+  z-index: 70;
+  min-width: 84px;
+}
+
+.pdf-placed-tab--active:hover { transform: translateX(6px); }
+
+/* A tab for a page you're not currently on — tucked closer to the page
+   edge and smaller, like the other tabs peeking out from behind the open
+   page of a physical tabbed book/binder. Click it to jump to that page. */
+.pdf-placed-tab--peek {
+  right: -20px;
+  padding: 7px 12px 7px 8px;
+  z-index: 45;
+  min-width: 0;
+  opacity: 0.82;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.pdf-placed-tab--peek:hover {
+  right: -32px;
+  opacity: 1;
+  box-shadow: 3px 3px 9px rgba(0, 0, 0, 0.2);
+}
+
+.pdf-placed-tab--peek .pdf-placed-tab-text { font-size: 16px; }
+
+.pdf-placed-tab-text {
+  font-family: var(--font-handwriting);
+  font-size: 24px;
+  font-weight: 700;
+  color: #1A1524;
+  white-space: nowrap;
+}
+
+.pdf-placed-tab-input {
+  font-family: var(--font-handwriting);
+  font-size: 24px;
+  font-weight: 700;
+  color: #1A1524;
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 110px;
+}
+
+.pdf-side-tab-del {
+  background: rgba(255, 255, 255, 0.75);
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  color: #555;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reading-mode-toggle-btn {
+  position: fixed;
+  top: 24px;
+  right: 32px;
+  z-index: 200;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(0, 0, 0, 0.22);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  padding: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+
+.reading-mode-toggle-btn:hover { transform: scale(1.1); background: #fff; }
+
+.reading-mode-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.reader-tool-hint {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  padding: 12px 24px;
+  border-radius: 24px;
+  background: rgba(30, 25, 40, 0.9);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.26);
+}
+
+.folder-animation-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-desk);
+  background-image: url('./assets/homepage/checked_bg.png');
+  background-size: cover;
+  background-position: center;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* "revealing": the whole overlay fades away on top of the real reader,
+     which is already fading in underneath (see ReaderView's own
+     pageFadeIn) — a cross-dissolve rather than a hard cut to the UI. */
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.folder-animation-overlay.phase-revealing { opacity: 0; }
+
+.folder-animation-stage {
+  position: relative;
+  width: min(72vw, 900px);
+  aspect-ratio: 4 / 3;
+  /* Lets the cover's rotateX below actually look like it's tipping away
+     in 3D space, instead of just squashing flat. */
+  perspective: 1400px;
+}
+
+/* A soft shadow that grows underneath the cover as it lifts off the desk —
+   sells the "picking it up" feeling before it opens. */
+.folder-anim-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 6%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(30, 20, 15, 0.38) 0%, rgba(30, 20, 15, 0) 72%);
+  transform: scaleX(0.82) scaleY(0.5);
+  opacity: 0;
+  animation: shadowGrow 170ms ease-out forwards;
+}
+
+.folder-animation-stage.phase-opening .folder-anim-shadow,
+.folder-animation-stage.phase-revealing .folder-anim-shadow {
+  transform: scaleX(1) scaleY(0.85);
+  opacity: 0.6;
+}
+
+.folder-anim-closed,
+.folder-anim-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  backface-visibility: hidden;
+}
+
+/* The closed cover used to just fade out while the open art faded in — two
+   different pictures taking turns, which doesn't read as "something
+   opening" at all. It now swings open on a hinge at its bottom edge, like
+   an actual cover — the rotation is what does the visual work; the
+   opacity fade is delayed to only kick in once it's most of the way
+   through turning, so you see it swing before it vanishes. */
+.folder-anim-closed {
+  transform-origin: center bottom;
+  animation: coverLift 180ms cubic-bezier(0.25, 0.8, 0.4, 1) forwards;
+  transition: transform 360ms cubic-bezier(0.45, 0, 0.2, 1),
+              opacity 140ms ease 200ms;
+}
+
+.folder-animation-stage.phase-opening .folder-anim-closed,
+.folder-animation-stage.phase-revealing .folder-anim-closed {
+  opacity: 0;
+  transform: rotateX(-92deg) translateY(-3%);
+}
+
+/* The open page/folder is revealed underneath as the cover swings away —
+   it's already brightening and rising into place while the cover is still
+   mid-swing, so the two motions read as one continuous reveal rather than
+   a hard cut once the cover disappears. */
+.folder-anim-open {
+  opacity: 0;
+  transform: translateY(14px) scale(0.95);
+  transition: opacity 300ms ease 70ms, transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1) 70ms;
+}
+
+.folder-animation-stage.phase-opening .folder-anim-open,
+.folder-animation-stage.phase-revealing .folder-anim-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.folder-anim-title {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 58%;
+  text-align: center;
+  font-size: clamp(16px, 2vw, 30px);
+  font-weight: 700;
+  word-break: break-word;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  animation: titleFadeIn 220ms 60ms ease-out forwards;
+}
+
+.folder-animation-stage.phase-opening .folder-anim-title,
+.folder-animation-stage.phase-revealing .folder-anim-title {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes coverLift {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-6px) scale(1.025); opacity: 1; }
+}
+
+@keyframes shadowGrow {
+  from { opacity: 0; transform: scaleX(0.82) scaleY(0.5); }
+  to { opacity: 0.4; transform: scaleX(0.92) scaleY(0.65); }
+}
+
+@keyframes titleFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.textLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  opacity: 0.2;
+  line-height: 1.0;
+  pointer-events: none;
+}
+
+.textLayer > span,
+.textLayer > br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  pointer-events: auto;
+}
+
+.textLayer .highlight {
+  margin: -1px;
+  padding: 1px;
+  background-color: rgba(180, 0, 170, 0.2);
+  border-radius: 4px;
+}
+
+@media (max-width: 1400px) {
+  .tabs-toolbar-pill { padding: 9px 20px; gap: 14px; }
+  .toolbar-btn { min-width: 40px; min-height: 44px; }
+  .toolbar-icon-folder-settings { width: 40px; height: 32px; }
+  .toolbar-icon-tab { width: 28px; height: 34px; }
+  .toolbar-icon-toggle { width: 78px; height: 28px; }
+  .pdf-placed-tab--active { right: -76px; padding: 9px 16px 9px 10px; min-width: 72px; }
+  .pdf-placed-tab-text, .pdf-placed-tab-input { font-size: 20px; }
+  .pdf-placed-tab-input { width: 90px; }
+}
+
+@media (max-width: 1100px) {
+  .pdf-placed-tab--active { right: -68px; padding: 8px 14px 8px 10px; min-width: 64px; }
+  .pdf-placed-tab-text, .pdf-placed-tab-input { font-size: 18px; }
+  .pdf-placed-tab-input { width: 72px; }
+  .recents-row { gap: 36px; }
+  .recent-folder-card { width: 240px; height: 300px; padding: 46px 24px 32px; }
+}
+
+@media (max-width: 900px) {
+  .reader-container { padding: 80px 18px 80px; }
+  .reader-layout-row { grid-template-columns: 1fr; grid-template-rows: auto auto; justify-items: center; gap: 16px; }
+  .reader-folder-frame { grid-column: 1; grid-row: 1; }
+  .page-counter-widget-outside { grid-column: 1; grid-row: 2; justify-self: center; flex-direction: row; margin-left: 0; }
+  .reader-folder-frame { width: min(calc(100vw - 36px), calc((100vh - 220px) * 1246 / 784)); }
+  .pdf-paper-stack { max-width: 92%; max-height: 86%; }
+  .pdf-placed-tab--active { right: -56px; padding: 6px 12px 6px 8px; min-width: 54px; }
+  .pdf-placed-tab-text, .pdf-placed-tab-input { font-size: 16px; }
+  .pdf-placed-tab-input { width: 60px; }
+  .tabs-toolbar-pill { padding: 6px 14px; gap: 10px; }
+  .tabs-logo-text { font-size: 48px; }
+  .btn-open-new { padding: 12px 32px; font-size: 18px; }
+  .section-title { font-size: 22px; margin-bottom: 18px; }
+  .section-icon { height: 28px; }
+  .recent-folder-card { width: 220px; height: 270px; padding: 42px 22px 28px; }
+}
+
+/* ---------- Notes panel ---------- */
+.notes-panel {
+  position: fixed;
+  top: 150px;
+  left: 3vw;
+  width: min(360px, 34vw);
+  height: min(62vh, 560px);
+  min-width: 250px;
+  min-height: 200px;
+  max-width: 92vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-paper);
+  border: 2px solid var(--color-toolbar-border);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(45, 30, 75, 0.28);
+  z-index: 90; /* over the folder/page/tabs, under the toolbar (100) */
+  overflow: hidden;
+  resize: both; /* drag the bottom-right corner to resize */
+  animation: notesIn 0.2s ease-out both;
+}
+
+@keyframes notesIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.notes-panel-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 16px;
+  background: var(--color-toolbar);
+  border-bottom: 2px solid var(--color-toolbar-border);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.notes-panel-header:active { cursor: grabbing; }
+
+.notes-panel-title {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+}
+
+.notes-panel-status {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+.notes-panel-status--saving { opacity: 1; }
+
+.notes-panel-close {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  color: #4A3F5C;
+}
+
+.notes-panel-close:hover { background: #fff; }
+
+/* Ruled paper: the lines are a background on the textarea itself, anchored
+   with background-attachment:local so they scroll with the text and each
+   line of writing sits on a rule. 28px rows; first rule lands at the bottom
+   of the first text line (10px top padding + 28px line box = 38px). */
+.notes-textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 10px 16px 14px 46px;
+  font-family: var(--font-main);
+  font-size: 15px;
+  line-height: 28px;
+  color: #1A1524;
+  background-color: transparent;
+  background-image:
+    linear-gradient(to right, transparent 36px, rgba(214, 120, 130, 0.55) 36px, rgba(214, 120, 130, 0.55) 37px, transparent 37px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(110, 140, 175, 0.38) 27px, rgba(110, 140, 175, 0.38) 28px);
+  background-position: 0 0, 0 10px;
+  background-attachment: local, local;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.notes-textarea::placeholder { color: rgba(26, 21, 36, 0.4); }
+
+/* small dot on the toolbar's Notes button when this document has notes */
+.toolbar-btn.has-notes { position: relative; }
+.toolbar-btn.has-notes::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #D6788A;
+  border: 2px solid var(--color-toolbar);
+}
+
+.toolbar-icon-notes {
+  width: 30px;
+  height: 38px;
+  object-fit: contain;
+}
+
+@media (max-width: 900px) {
+  .notes-panel { width: min(340px, 80vw); left: 4vw; top: 130px; }
+}
+
+.tabs-build-version {
+  font-family: var(--font-main);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  color: rgba(26, 21, 36, 0.45);
+  user-select: text;
+}
+
+/* Reading-progress sliver — a thin line along the bottom of the folder
+   frame showing how far through the document you are. */
+.reading-progress-track {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: -3px;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.reading-progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(to right, #D6788A, #E8A87C);
+  transition: width 0.3s ease;
+}
+
+/* ---------- Closing animation (reverse of the opening one) ---------- */
+.folder-animation-overlay.phase-fading { opacity: 0; }
+
+.folder-anim-open--closing {
+  animation: none;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 240ms ease 120ms, transform 300ms ease 120ms;
+}
+
+/* Mirror of the opening hinge: starts swung open (matching how the real
+   cover was just sitting), then rotates DOWN to flat/closed — a genuine
+   closing motion, not a fade between two pictures. */
+.folder-anim-closed--closing {
+  animation: none;
+  transform-origin: center bottom;
+  opacity: 0;
+  transform: rotateX(-92deg) translateY(-3%);
+  transition: transform 360ms cubic-bezier(0.45, 0, 0.2, 1), opacity 140ms ease;
+}
+
+.folder-animation-stage.phase-closing .folder-anim-open--closing {
+  opacity: 0.25;
+}
+
+.folder-animation-stage.phase-closing .folder-anim-closed--closing,
+.folder-animation-stage.phase-fading .folder-anim-closed--closing {
+  opacity: 1;
+  transform: rotateX(0deg) translateY(0);
+}
+
+.folder-animation-stage.phase-fading .folder-anim-open--closing {
+  opacity: 0;
+}
+
+.folder-anim-shadow--close {
+  animation: none;
+  opacity: 0.5;
+  transform: scaleX(0.95) scaleY(0.75);
+  transition: opacity 280ms ease, transform 280ms ease;
+}
+
+.folder-animation-stage.phase-fading .folder-anim-shadow--close {
+  opacity: 0.15;
+  transform: scaleX(0.8) scaleY(0.5);
+}
+
+/* Toolbar icons glow in the currently-armed color while a tool is waiting
+   for you to click the page (tab color picked, highlighter active with a
+   color chosen, sticker picked) — closes the loop between "what I picked"
+   and "what's about to happen when I click." */
+.toolbar-btn--armed {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--armed-glow, #D6788A) 55%, transparent),
+              0 0 14px 2px color-mix(in srgb, var(--armed-glow, #D6788A) 65%, transparent);
+  animation: armedPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes armedPulse {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--armed-glow, #D6788A) 40%, transparent),
+                          0 0 10px 1px color-mix(in srgb, var(--armed-glow, #D6788A) 50%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--armed-glow, #D6788A) 65%, transparent),
+                     0 0 16px 3px color-mix(in srgb, var(--armed-glow, #D6788A) 75%, transparent); }
+}
